@@ -1,71 +1,169 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using CST8359_Assignment1.Data;
 using CST8359_Assignment1.Models;
+using CST8359_Assignment1.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CST8359_Assignment1.Controllers
 {
+    [Route("events")]
     public class EventController : Controller
     {
-        private static List<Event> events = new List<Event>
+        private readonly ApplicationDbContext _context;
+        private readonly BlobStorageService _blobService;
+
+        public EventController(
+            ApplicationDbContext context,
+            BlobStorageService blobService)
         {
-            new Event
-            {
-                Id = 1,
-                Title = "Career Fair",
-                Date = new DateTime(2026, 2, 1),
-                Location = "Gym"
-            },
+            _context = context;
+            _blobService = blobService;
+        }
 
-            new Event
-            {
-                Id = 2,
-                Title = "Tech Talk",
-                Date = new DateTime(2026, 2, 8),
-                Location = "Auditorium"
-            },
-
-            new Event
-            {
-                Id = 3,
-                Title = "Hack Night",
-                Date = new DateTime(2026, 2, 15),
-                Location = "Library"
-            }
-        };
-
-        public IActionResult Index()
+        [HttpGet("")]
+        public async Task<IActionResult> Index()
         {
-            ViewData["Message"] = "Select an event to manage attendees.";
+            var events = await _context.Events
+                .OrderBy(e => e.Date)
+                .ToListAsync();
 
             return View(events);
         }
 
-        public IActionResult ManageAttendees(int id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> Details(int id)
         {
-            Event? selectedEvent = events.FirstOrDefault(e => e.Id == id);
+            var selectedEvent = await _context.Events
+                .Include(e => e.Attendees)
+                .FirstOrDefaultAsync(e => e.Id == id);
 
             if (selectedEvent == null)
-            {
                 return NotFound();
-            }
 
             return View(selectedEvent);
         }
 
-        [HttpPost]
-        public IActionResult Signup(int id, Attendee attendee)
+        [HttpGet("create")]
+        public IActionResult Create()
         {
-            Event? selectedEvent = events.FirstOrDefault(e => e.Id == id);
-
-            if (selectedEvent == null)
+            return View(new Event
             {
-                return NotFound();
+                Date = DateTime.Today
+            });
+        }
+
+        [HttpPost("create")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(
+            Event model, IFormFile? bannerFile)
+        {
+            ModelState.Remove(nameof(Event.Attendees));
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            if (bannerFile != null)
+            {
+                try
+                {
+                    model.BannerUrl =
+                        await _blobService.UploadAsync(bannerFile);
+                }
+                catch (ArgumentException ex)
+                {
+                    ModelState.AddModelError("bannerFile", ex.Message);
+                    return View(model);
+                }
             }
 
-            selectedEvent.Attendees.Add(attendee);
+            _context.Events.Add(model);
+            await _context.SaveChangesAsync();
 
-            TempData["Message"] = "Attendee registered!";
+            return RedirectToAction(nameof(Index));
+        }
 
-            return RedirectToAction("ManageAttendees", new { id = id });
+        [HttpGet("{id:int}/edit")]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var selectedEvent = await _context.Events.FindAsync(id);
+
+            if (selectedEvent == null)
+                return NotFound();
+
+            return View(selectedEvent);
+        }
+
+        [HttpPost("{id:int}/edit")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id, Event model, IFormFile? bannerFile)
+        {
+            var selectedEvent = await _context.Events.FindAsync(id);
+
+            if (selectedEvent == null)
+                return NotFound();
+
+            ModelState.Remove(nameof(Event.Attendees));
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            string? newBannerUrl = null;
+
+            if (bannerFile != null)
+            {
+                try
+                {
+                    newBannerUrl =
+                        await _blobService.UploadAsync(bannerFile);
+                }
+                catch (ArgumentException ex)
+                {
+                    ModelState.AddModelError("bannerFile", ex.Message);
+                    return View(model);
+                }
+            }
+
+            selectedEvent.Title = model.Title;
+            selectedEvent.Description = model.Description;
+            selectedEvent.Date = model.Date;
+            selectedEvent.Location = model.Location;
+
+            if (newBannerUrl != null)
+                selectedEvent.BannerUrl = newBannerUrl;
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Details),
+                new { id });
+        }
+
+        [HttpGet("{id:int}/delete")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var selectedEvent = await _context.Events.FindAsync(id);
+
+            if (selectedEvent == null)
+                return NotFound();
+
+            return View(selectedEvent);
+        }
+
+        [HttpPost("{id:int}/delete")]
+        [ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var selectedEvent = await _context.Events.FindAsync(id);
+
+            if (selectedEvent == null)
+                return NotFound();
+
+            _context.Events.Remove(selectedEvent);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }
