@@ -1,11 +1,12 @@
-﻿
-using CST8359_Assignment1.Data;
+﻿using CST8359_Assignment1.Data;
 using CST8359_Assignment1.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CST8359_Assignment1.Controllers
 {
+    [Authorize(Roles = "Organizer")]
     [Route("events/{eventId:int}/attendees")]
     public class AttendeesController : Controller
     {
@@ -32,8 +33,7 @@ namespace CST8359_Assignment1.Controllers
         [HttpGet("create")]
         public async Task<IActionResult> Create(int eventId)
         {
-            if (!await _context.Events.AnyAsync(
-                e => e.Id == eventId))
+            if (!await _context.Events.AnyAsync(e => e.Id == eventId))
                 return NotFound();
 
             ViewBag.EventId = eventId;
@@ -43,11 +43,9 @@ namespace CST8359_Assignment1.Controllers
 
         [HttpPost("create")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            int eventId, Attendee attendee)
+        public async Task<IActionResult> Create(int eventId, Attendee attendee)
         {
-            if (!await _context.Events.AnyAsync(
-                e => e.Id == eventId))
+            if (!await _context.Events.AnyAsync(e => e.Id == eventId))
                 return NotFound();
 
             ModelState.Remove(nameof(Attendee.Event));
@@ -64,16 +62,14 @@ namespace CST8359_Assignment1.Controllers
             _context.Attendees.Add(attendee);
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index),
-                new { eventId });
+            return RedirectToAction(nameof(Index), new { eventId });
         }
 
         [HttpGet("{id}/edit")]
         public async Task<IActionResult> Edit(int eventId, string id)
         {
             var attendee = await _context.Attendees
-                .FirstOrDefaultAsync(a =>
-                    a.Id == id && a.EventId == eventId);
+                .FirstOrDefaultAsync(a => a.Id == id && a.EventId == eventId);
 
             if (attendee == null)
                 return NotFound();
@@ -83,12 +79,10 @@ namespace CST8359_Assignment1.Controllers
 
         [HttpPost("{id}/edit")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int eventId, string id, Attendee model)
+        public async Task<IActionResult> Edit(int eventId, string id, Attendee model)
         {
             var attendee = await _context.Attendees
-                .FirstOrDefaultAsync(a =>
-                    a.Id == id && a.EventId == eventId);
+                .FirstOrDefaultAsync(a => a.Id == id && a.EventId == eventId);
 
             if (attendee == null)
                 return NotFound();
@@ -107,16 +101,14 @@ namespace CST8359_Assignment1.Controllers
 
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index),
-                new { eventId });
+            return RedirectToAction(nameof(Index), new { eventId });
         }
 
         [HttpGet("{id}/delete")]
         public async Task<IActionResult> Delete(int eventId, string id)
         {
             var attendee = await _context.Attendees
-                .FirstOrDefaultAsync(a =>
-                    a.Id == id && a.EventId == eventId);
+                .FirstOrDefaultAsync(a => a.Id == id && a.EventId == eventId);
 
             if (attendee == null)
                 return NotFound();
@@ -127,12 +119,10 @@ namespace CST8359_Assignment1.Controllers
         [HttpPost("{id}/delete")]
         [ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(
-            int eventId, string id)
+        public async Task<IActionResult> DeleteConfirmed(int eventId, string id)
         {
             var attendee = await _context.Attendees
-                .FirstOrDefaultAsync(a =>
-                    a.Id == id && a.EventId == eventId);
+                .FirstOrDefaultAsync(a => a.Id == id && a.EventId == eventId);
 
             if (attendee == null)
                 return NotFound();
@@ -140,8 +130,7 @@ namespace CST8359_Assignment1.Controllers
             _context.Attendees.Remove(attendee);
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index),
-                new { eventId });
+            return RedirectToAction(nameof(Index), new { eventId });
         }
     }
 }

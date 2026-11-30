@@ -1,5 +1,5 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CST8359_Assignment1.Models
 {
@@ -17,5 +17,8 @@ namespace CST8359_Assignment1.Models
         public int EventId { get; set; }
 
         public Event? Event { get; set; }
+
+        [BindNever]
+        public string? IdentityUserId { get; set; }
     }
 }

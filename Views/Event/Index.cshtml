@@ -1,18 +1,25 @@
-﻿
-@model IEnumerable<CST8359_Assignment1.Models.Event>
+﻿@model IEnumerable<CST8359_Assignment1.Models.Event>
 
 @{
     ViewData["Title"] = "Event Manager";
+    var isOrganizer = User.IsInRole("Organizer");
+    var isAttendee = User.IsInRole("Attendee");
 }
 
 <h1>Event Manager 2.0</h1>
 
-<p>Manage events and attendees.</p>
+@if (TempData["RegistrationMessage"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
 
-<a asp-controller="Event" asp-action="Create"
-   class="btn btn-success mb-3">
-    Create New Event
-</a>
+@if (isOrganizer)
+{
+    <a asp-controller="Event" asp-action="Create"
+       class="btn btn-success mb-3">
+        Create New Event
+    </a>
+}
 
 <table class="table table-bordered table-striped">
     <thead>
@@ -32,19 +39,35 @@
                 <td>@item.Location</td>
                 <td>
                     <a asp-action="Details" asp-route-id="@item.Id"
-                       class="btn btn-info btn-sm">Details</a>
+                       class="btn btn-info btn-sm">View</a>
 
-                    <a asp-action="Edit" asp-route-id="@item.Id"
-                       class="btn btn-warning btn-sm">Edit</a>
+                    @if (isOrganizer)
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.Id"
+                           class="btn btn-warning btn-sm">Edit</a>
 
-                    <a asp-action="Delete" asp-route-id="@item.Id"
-                       class="btn btn-danger btn-sm">Delete</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id"
+                           class="btn btn-danger btn-sm">Delete</a>
 
-                    <a asp-controller="Attendees" asp-action="Index"
-                       asp-route-eventId="@item.Id"
-                       class="btn btn-primary btn-sm">
-                        Manage Attendees
-                    </a>
+                        <a asp-controller="Attendees" asp-action="Index"
+                           asp-route-eventId="@item.Id"
+                           class="btn btn-primary btn-sm">
+                            Manage Attendees
+                        </a>
+                    }
+
+                    @if (isAttendee)
+                    {
+                        <form asp-controller="EventRegistration"
+                              asp-action="Register"
+                              asp-route-eventId="@item.Id"
+                              method="post"
+                              class="d-inline">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                Register
+                            </button>
+                        </form>
+                    }
                 </td>
             </tr>
         }

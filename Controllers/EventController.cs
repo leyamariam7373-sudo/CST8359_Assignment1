@@ -1,7 +1,7 @@
-﻿
-using CST8359_Assignment1.Data;
+﻿using CST8359_Assignment1.Data;
 using CST8359_Assignment1.Models;
 using CST8359_Assignment1.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +22,7 @@ namespace CST8359_Assignment1.Controllers
         }
 
         [HttpGet("")]
+        [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
             var events = await _context.Events
@@ -32,11 +33,17 @@ namespace CST8359_Assignment1.Controllers
         }
 
         [HttpGet("{id:int}")]
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
-            var selectedEvent = await _context.Events
-                .Include(e => e.Attendees)
-                .FirstOrDefaultAsync(e => e.Id == id);
+            IQueryable<Event> events = _context.Events;
+
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                events = events.Include(e => e.Attendees);
+            }
+
+            var selectedEvent = await events.FirstOrDefaultAsync(e => e.Id == id);
 
             if (selectedEvent == null)
                 return NotFound();
@@ -45,6 +52,7 @@ namespace CST8359_Assignment1.Controllers
         }
 
         [HttpGet("create")]
+        [Authorize(Roles = "Organizer")]
         public IActionResult Create()
         {
             return View(new Event
@@ -54,6 +62,7 @@ namespace CST8359_Assignment1.Controllers
         }
 
         [HttpPost("create")]
+        [Authorize(Roles = "Organizer")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             Event model, IFormFile? bannerFile)
@@ -84,6 +93,7 @@ namespace CST8359_Assignment1.Controllers
         }
 
         [HttpGet("{id:int}/edit")]
+        [Authorize(Roles = "Organizer")]
         public async Task<IActionResult> Edit(int id)
         {
             var selectedEvent = await _context.Events.FindAsync(id);
@@ -95,6 +105,7 @@ namespace CST8359_Assignment1.Controllers
         }
 
         [HttpPost("{id:int}/edit")]
+        [Authorize(Roles = "Organizer")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id, Event model, IFormFile? bannerFile)
@@ -135,11 +146,11 @@ namespace CST8359_Assignment1.Controllers
 
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Details),
-                new { id });
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         [HttpGet("{id:int}/delete")]
+        [Authorize(Roles = "Organizer")]
         public async Task<IActionResult> Delete(int id)
         {
             var selectedEvent = await _context.Events.FindAsync(id);
@@ -152,6 +163,7 @@ namespace CST8359_Assignment1.Controllers
 
         [HttpPost("{id:int}/delete")]
         [ActionName("Delete")]
+        [Authorize(Roles = "Organizer")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {

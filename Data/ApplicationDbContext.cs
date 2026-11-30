@@ -1,10 +1,11 @@
-﻿
-using CST8359_Assignment1.Models;
+﻿using CST8359_Assignment1.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace CST8359_Assignment1.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     {
         public ApplicationDbContext(
             DbContextOptions<ApplicationDbContext> options)
@@ -24,6 +25,11 @@ namespace CST8359_Assignment1.Data
                 .WithOne(a => a.Event)
                 .HasForeignKey(a => a.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attendee>()
+                .HasIndex(a => new { a.EventId, a.IdentityUserId })
+                .IsUnique()
+                .HasFilter("[IdentityUserId] IS NOT NULL");
         }
     }
 }
