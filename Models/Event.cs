@@ -1,5 +1,5 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CST8359_Assignment1.Models
 {
@@ -21,6 +21,10 @@ namespace CST8359_Assignment1.Models
         public string Location { get; set; } = string.Empty;
 
         public string? BannerUrl { get; set; }
+
+        // Identity Id of the Organizer who created this event
+        [BindNever]
+        public string? OrganizerUserId { get; set; }
 
         public List<Attendee> Attendees { get; set; } = new();
     }

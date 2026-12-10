@@ -18,7 +18,8 @@ namespace CST8359_Assignment1.Models
 
         public Event? Event { get; set; }
 
+        // Identity user who self-registered (null if an Organizer added them manually)
         [BindNever]
-        public string? IdentityUserId { get; set; }
+        public string? UserId { get; set; }
     }
 }

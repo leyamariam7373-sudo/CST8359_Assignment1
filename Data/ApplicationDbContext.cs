@@ -7,8 +7,7 @@ namespace CST8359_Assignment1.Data
 {
     public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     {
-        public ApplicationDbContext(
-            DbContextOptions<ApplicationDbContext> options)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
         }
@@ -26,10 +25,11 @@ namespace CST8359_Assignment1.Data
                 .HasForeignKey(a => a.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // A user can self-register only once per event (enforced by the database too)
             modelBuilder.Entity<Attendee>()
-                .HasIndex(a => new { a.EventId, a.IdentityUserId })
+                .HasIndex(a => new { a.EventId, a.UserId })
                 .IsUnique()
-                .HasFilter("[IdentityUserId] IS NOT NULL");
+                .HasFilter("[UserId] IS NOT NULL");
         }
     }
 }

@@ -3,10 +3,10 @@
 @{
     ViewData["Title"] = "Event Manager";
     var isOrganizer = User.IsInRole("Organizer");
-    var isAttendee = User.IsInRole("Attendee");
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<h1>Event Manager 2.0</h1>
+<h1>Event Manager 3.0</h1>
 
 @if (TempData["RegistrationMessage"] is string message)
 {
@@ -56,7 +56,7 @@
                         </a>
                     }
 
-                    @if (isAttendee)
+                    @if (isSignedIn)
                     {
                         <form asp-controller="EventRegistration"
                               asp-action="Register"

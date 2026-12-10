@@ -1,4 +1,5 @@
 using CST8359_Assignment1.Data;
+using CST8359_Assignment1.Hubs;
 using CST8359_Assignment1.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ namespace CST8359_Assignment1
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddRazorPages();
+            builder.Services.AddSignalR();
 
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(
@@ -52,7 +54,7 @@ namespace CST8359_Assignment1
 
             app.UseRouting();
 
-            app.UseAuthentication();
+            app.UseAuthentication();   // must be before UseAuthorization
             app.UseAuthorization();
 
             app.MapControllers();
@@ -62,6 +64,7 @@ namespace CST8359_Assignment1
                 pattern: "{controller=Home}/{action=Index}/{id?}");
 
             app.MapRazorPages();
+            app.MapHub<EventHub>("/eventHub");
 
             await app.RunAsync();
         }

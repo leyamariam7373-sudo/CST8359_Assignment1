@@ -28,6 +28,16 @@ namespace CST8359_Assignment1.Data
                 await SeedUserAsync(context, userManager, configuration, roleName);
             }
 
+            // Find the seeded Organizer so seeded events can belong to them
+            var organizerEmail = configuration["LabSeed:OrganizerEmail"]!;
+            var organizer = await userManager.FindByEmailAsync(organizerEmail)
+                ?? throw new InvalidOperationException("Seeded Organizer not found.");
+
+            // Backfill: events that existed before Assignment 3 have no owner
+            await context.Events
+                .Where(e => e.OrganizerUserId == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.OrganizerUserId, organizer.Id));
+
             if (await context.Events.AnyAsync())
             {
                 return;
@@ -41,6 +51,7 @@ namespace CST8359_Assignment1.Data
                     Description = "Meet employers and explore career opportunities.",
                     Date = new DateTime(2027, 2, 1),
                     Location = "Gym",
+                    OrganizerUserId = organizer.Id,
                     Attendees = new List<Attendee>
                     {
                         new Attendee { Name = "John", Email = "john@example.com" },
@@ -53,6 +64,7 @@ namespace CST8359_Assignment1.Data
                     Description = "Learn about new developments in technology.",
                     Date = new DateTime(2027, 2, 8),
                     Location = "Auditorium",
+                    OrganizerUserId = organizer.Id,
                     Attendees = new List<Attendee>
                     {
                         new Attendee { Name = "Daniel", Email = "daniel@example.com" },
@@ -65,6 +77,7 @@ namespace CST8359_Assignment1.Data
                     Description = "Work together on creative programming projects.",
                     Date = new DateTime(2027, 2, 15),
                     Location = "Library",
+                    OrganizerUserId = organizer.Id,
                     Attendees = new List<Attendee>
                     {
                         new Attendee { Name = "Alex", Email = "alex@example.com" },

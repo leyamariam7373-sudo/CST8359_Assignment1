@@ -1,7 +1,9 @@
 ﻿using CST8359_Assignment1.Data;
+using CST8359_Assignment1.Hubs;
 using CST8359_Assignment1.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace CST8359_Assignment1.Controllers
@@ -11,10 +13,12 @@ namespace CST8359_Assignment1.Controllers
     public class AttendeesController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IHubContext<EventHub> _hub;
 
-        public AttendeesController(ApplicationDbContext context)
+        public AttendeesController(ApplicationDbContext context, IHubContext<EventHub> hub)
         {
             _context = context;
+            _hub = hub;
         }
 
         [HttpGet("")]
@@ -62,6 +66,8 @@ namespace CST8359_Assignment1.Controllers
             _context.Attendees.Add(attendee);
             await _context.SaveChangesAsync();
 
+            await BroadcastAttendeesAsync(eventId, AttendeeDisplay.PublicName(attendee.Name));
+
             return RedirectToAction(nameof(Index), new { eventId });
         }
 
@@ -101,6 +107,8 @@ namespace CST8359_Assignment1.Controllers
 
             await _context.SaveChangesAsync();
 
+            await BroadcastAttendeesAsync(eventId, null);
+
             return RedirectToAction(nameof(Index), new { eventId });
         }
 
@@ -130,7 +138,32 @@ namespace CST8359_Assignment1.Controllers
             _context.Attendees.Remove(attendee);
             await _context.SaveChangesAsync();
 
+            await BroadcastAttendeesAsync(eventId, null);
+
             return RedirectToAction(nameof(Index), new { eventId });
+        }
+
+        private async Task BroadcastAttendeesAsync(int eventId, string? newAttendeeName)
+        {
+            var names = await _context.Attendees
+                .Where(a => a.EventId == eventId)
+                .OrderBy(a => a.Name)
+                .Select(a => a.Name)
+                .ToListAsync();
+
+            // Names only. Emails are never sent to the group.
+            var attendees = names
+                .Select(n => new { name = AttendeeDisplay.PublicName(n) })
+                .ToList();
+
+            await _hub.Clients.Group(EventHub.GroupName(eventId))
+                .SendAsync("AttendeeCountUpdated", new
+                {
+                    eventId,
+                    count = attendees.Count,
+                    newAttendeeName,
+                    attendees
+                });
         }
     }
 }

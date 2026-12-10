@@ -4,7 +4,19 @@
     ViewData["Title"] = "Event Details";
     var isSignedIn = User.Identity?.IsAuthenticated == true;
     var isOrganizer = User.IsInRole("Organizer");
+    var isRegistered = ViewBag.IsRegistered == true;
 }
+
+@if (TempData["RegistrationMessage"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
+
+@* Private Organizer notification banner (filled in by SignalR) *@
+<div id="organizerBanner" class="alert alert-success alert-dismissible d-none" role="alert">
+    <span id="organizerMessage"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
 
 <h1>@Model.Title</h1>
 
@@ -28,36 +40,117 @@ else
 
 @if (isSignedIn)
 {
-    <h4>Attendees (@Model.Attendees.Count)</h4>
+    <h4>Attendees (<span id="attendeeCount">@Model.Attendees.Count</span>)</h4>
+    <div id="liveMessage" class="text-success small mb-2"></div>
 
-    @if (Model.Attendees.Count == 0)
+    <p id="noAttendees" class="@(Model.Attendees.Count == 0 ? "" : "d-none")">No attendees yet.</p>
+
+    @* Display names only. Emails are visible to Organizers on the Manage Attendees page. *@
+    <ul id="attendeeList" class="list-group mb-3">
+        @foreach (var attendee in Model.Attendees.OrderBy(a => a.Name))
+        {
+            <li class="list-group-item">@AttendeeDisplay.PublicName(attendee.Name)</li>
+        }
+    </ul>
+
+    @if (isRegistered)
     {
-        <p>No attendees yet.</p>
+        <form asp-controller="EventRegistration" asp-action="Unregister"
+              asp-route-eventId="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-warning">Unregister</button>
+        </form>
     }
     else
     {
-        <ul class="list-group mb-3">
-            @foreach (var attendee in Model.Attendees)
-            {
-                <li class="list-group-item">
-                    @attendee.Name (@attendee.Email)
-                </li>
-            }
-        </ul>
+        <form asp-controller="EventRegistration" asp-action="Register"
+              asp-route-eventId="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-primary">Register for this event</button>
+        </form>
     }
 }
-
-@if (isOrganizer)
+else
 {
-    <a asp-controller="Attendees" asp-action="Index"
-       asp-route-eventId="@Model.Id"
-       class="btn btn-primary">Manage Attendees</a>
-
-    <a asp-action="Edit" asp-route-id="@Model.Id"
-       class="btn btn-warning">Edit Event</a>
-
-    <a asp-action="Delete" asp-route-id="@Model.Id"
-       class="btn btn-danger">Delete Event</a>
+    <p>
+        <a asp-area="Identity" asp-page="/Account/Login"
+           asp-route-returnUrl="@Context.Request.Path">Log in</a>
+        to see attendees and register.
+    </p>
 }
 
-<a asp-action="Index" class="btn btn-secondary">Back to Events</a>
+<div class="mt-3">
+    @if (isOrganizer)
+    {
+        <a asp-controller="Attendees" asp-action="Index"
+           asp-route-eventId="@Model.Id" class="btn btn-primary">Manage Attendees</a>
+
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit Event</a>
+
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Delete Event</a>
+    }
+
+    <a asp-action="Index" class="btn btn-secondary">Back to Events</a>
+</div>
+
+@section Scripts {
+    @if (isSignedIn)
+    {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+        <script>
+            const eventId = @Model.Id;
+            const isOrganizer = @(isOrganizer ? "true" : "false");
+
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/eventHub")
+                .withAutomaticReconnect()
+                .build();
+
+            // Rebuild the attendee list without reloading the page (names only)
+            function renderAttendees(list) {
+                const ul = document.getElementById("attendeeList");
+                ul.innerHTML = "";
+                list.forEach(a => {
+                    const li = document.createElement("li");
+                    li.className = "list-group-item";
+                    li.textContent = a.name;
+                    ul.appendChild(li);
+                });
+                document.getElementById("noAttendees")
+                    .classList.toggle("d-none", list.length > 0);
+            }
+
+            // Group broadcast: updated count + new attendee name
+            connection.on("AttendeeCountUpdated", data => {
+                if (data.eventId !== eventId) return;
+                document.getElementById("attendeeCount").textContent = data.count;
+                renderAttendees(data.attendees);
+                if (data.newAttendeeName) {
+                    document.getElementById("liveMessage").textContent =
+                        `${data.newAttendeeName} just registered!`;
+                }
+            });
+
+            // Private notification, only Organizers listen for it
+            if (isOrganizer) {
+                connection.on("OrganizerNotification", text => {
+                    document.getElementById("organizerMessage").textContent = text;
+                    document.getElementById("organizerBanner").classList.remove("d-none");
+                });
+            }
+
+            async function start() {
+                try {
+                    await connection.start();
+                    await connection.invoke("JoinEventGroup", eventId);
+                } catch (err) {
+                    console.error(err);
+                    setTimeout(start, 5000);
+                }
+            }
+
+            // After an auto-reconnect the connection id changes, so rejoin the group
+            connection.onreconnected(() => connection.invoke("JoinEventGroup", eventId));
+
+            start();
+        </script>
+    }
+}

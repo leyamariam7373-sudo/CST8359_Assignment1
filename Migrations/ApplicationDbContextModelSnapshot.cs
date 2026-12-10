@@ -34,18 +34,18 @@ namespace CST8359_Assignment1.Migrations
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 
-                    b.Property<string>("IdentityUserId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("EventId", "IdentityUserId")
+                    b.HasIndex("EventId", "UserId")
                         .IsUnique()
-                        .HasFilter("[IdentityUserId] IS NOT NULL");
+                        .HasFilter("[UserId] IS NOT NULL");
 
                     b.ToTable("Attendees");
                 });
@@ -70,6 +70,9 @@ namespace CST8359_Assignment1.Migrations
 
                     b.Property<string>("Location")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OrganizerUserId")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")

@@ -1,4 +1,5 @@
-﻿using CST8359_Assignment1.Data;
+﻿using System.Security.Claims;
+using CST8359_Assignment1.Data;
 using CST8359_Assignment1.Models;
 using CST8359_Assignment1.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -48,6 +49,10 @@ namespace CST8359_Assignment1.Controllers
             if (selectedEvent == null)
                 return NotFound();
 
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            ViewBag.IsRegistered = userId != null &&
+                selectedEvent.Attendees.Any(a => a.UserId == userId);
+
             return View(selectedEvent);
         }
 
@@ -85,6 +90,9 @@ namespace CST8359_Assignment1.Controllers
                     return View(model);
                 }
             }
+
+            // Store which Organizer owns this event
+            model.OrganizerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             _context.Events.Add(model);
             await _context.SaveChangesAsync();
